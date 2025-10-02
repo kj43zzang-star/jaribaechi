@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>학급 자리배치표</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* ✅ 배경 이미지 + 반투명 오버레이 적용 */
+    body{
+      box-sizing:border-box;
+      background:
+        linear-gradient(rgba(255,255,255,0.6), rgba(255,255,255,0.6)),
+        url('/mnt/data/1a789afd-4e10-4eba-937c-0832b24f5fe1.png');
+      background-size:cover;
+      background-position:center;
+      background-repeat:no-repeat;
+      min-height:100vh;
+      font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif
+    }
+    .glass-card{background:rgba(255,255,255,.2);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.3)}
+    .countdown{font-size:8rem;font-weight:bold;color:#ec4899;text-shadow:2px 2px 4px rgba(0,0,0,.3);animation:pulse 1s ease-in-out}
+    @keyframes pulse{0%{transform:scale(.8);opacity:0}50%{transform:scale(1.2);opacity:1}100%{transform:scale(1);opacity:1}}
+    .seat{background:linear-gradient(135deg,#fdf2f8,#fce7f3);border:2px solid #f9a8d4;transition:all .3s ease}
+    .seat:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(249,168,212,.4)}
+    .reveal-animation{animation:revealSeat .5s ease-out forwards}
+    @keyframes revealSeat{0%{background:linear-gradient(135deg,#fbbf24,#f59e0b);transform:scale(1.1)}100%{background:linear-gradient(135deg,#fdf2f8,#fce7f3);transform:scale(1)}}
+  </style>
+</head>
+<body class="p-6">
+  <div class="max-w-6xl mx-auto">
+    <h1 class="text-4xl font-bold text-center text-pink-800 mb-8">🌸 학급 자리배치표 🌸</h1>
+
+    <!-- 설정 패널 -->
+    <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <!-- 인원 설정 -->
+      <div class="glass-card rounded-2xl p-6">
+        <h3 class="text-lg font-semibold text-pink-800 mb-4">👥 인원 설정</h3>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-sm font-medium text-pink-700 mb-1">전체 인원수</label>
+            <input type="number" id="totalStudents" value="30" min="1" max="50" class="w-full px-3 py-2 rounded-lg border border-pink-300 focus:ring-2 focus:ring-pink-400 focus:border-transparent">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-pink-700 mb-1">없는 번호 (쉼표로 구분)</label>
+            <input type="text" id="absentNumbers" placeholder="예: 5,12,23" class="w-full px-3 py-2 rounded-lg border border-pink-300 focus:ring-2 focus:ring-pink-400 focus:border-transparent">
+          </div>
+        </div>
+      </div>
+
+      <!-- 좌석 설정 -->
+      <div class="glass-card rounded-2xl p-6">
+        <h3 class="text-lg font-semibold text-pink-800 mb-4">🪑 좌석 설정</h3>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-sm font-medium text-pink-700 mb-1">분단 수</label>
+            <input type="number" id="columns" value="6" min="1" max="10" class="w-full px-3 py-2 rounded-lg border border-pink-300 focus:ring-2 focus:ring-pink-400 focus:border-transparent">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-pink-700 mb-1">줄 수</label>
+            <input type="number" id="rows" value="5" min="1" max="10" class="w-full px-3 py-2 rounded-lg border border-pink-300 focus:ring-2 focus:ring-pink-400 focus:border-transparent">
+          </div>
+          <label class="flex items-center"><input type="checkbox" id="isPaired" class="mr-2 text-pink-600"><span class="text-sm font-medium text-pink-700">짝 배치</span></label>
+        </div>
+      </div>
+
+      <!-- 공개 옵션 -->
+      <div class="glass-card rounded-2xl p-6">
+        <h3 class="text-lg font-semibold text-pink-800 mb-4">👀 공개 옵션</h3>
+        <div class="space-y-3">
+          <label class="flex items-center"><input type="radio" name="revealOption" value="all" checked class="mr-2 text-pink-600"><span class="text-sm font-medium text-pink-700">전체 공개</span></label>
+          <label class="flex items-center"><input type="radio" name="revealOption" value="partial" class="mr-2 text-pink-600"><span class="text-sm font-medium text-pink-700">부분 공개</span></label>
+          <div id="partialRevealInput" class="hidden">
+            <label class="block text-xs text-pink-700 mb-1">한 번에 공개할 인원 수</label>
+            <input type="number" id="revealCount" value="5" min="1" class="w-full px-3 py-2 rounded-lg border border-pink-300 focus:ring-2 focus:ring-pink-400 focus:border-transparent" placeholder="예: 5">
+          </div>
+        </div>
+      </div>
+
+      <!-- 컨트롤 -->
+      <div class="glass-card rounded-2xl p-6">
+        <h3 class="text-lg font-semibold text-pink-800 mb-4">🎮 컨트롤</h3>
+        <button id="arrangeBtn" class="w-full bg-gradient-to-r from-pink-400 to-pink-600 hover:from-pink-500 hover:to-pink-700 text-white font-bold py-3 px-6 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg">🎲 좌석배치 시작!</button>
+        <button id="resetBtn" class="w-full mt-3 bg-gradient-to-r from-purple-400 to-purple-600 hover:from-purple-500 hover:to-purple-700 text-white font-bold py-2 px-6 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg hidden">🔄 다시 돌리기</button>
+      </div>
+    </div>
+
+    <!-- 카운트다운 -->
+    <div id="countdown" class="text-center mb-8 hidden"><div class="countdown">5</div></div>
+
+    <!-- 좌석 배치도 -->
+    <div class="glass-card rounded-2xl p-6">
+      <h3 class="text-xl font-semibold text-pink-800 mb-6 text-center">📋 좌석 배치도</h3>
+      <div id="seatingChart" class="grid gap-3 justify-center"></div>
+    </div>
+  </div>
+
+  <!-- ✅ 모달: 빈 자리 선택 안내 -->
+  <div id="mismatchModal" class="fixed inset-0 bg-black/40 hidden items-center justify-center z-50">
+    <div class="bg-white glass-card w-[92%] max-w-md rounded-2xl p-6 text-center">
+      <h4 class="text-xl font-bold text-pink-800 mb-2">빈 자리를 선택해 주세요</h4>
+      <p id="modalMsg" class="text-sm text-pink-700 mb-5 leading-relaxed"></p>
+      <button id="modalOk" class="px-5 py-2 rounded-xl text-white font-semibold bg-gradient-to-r from-pink-400 to-pink-600 hover:from-pink-500 hover:to-pink-700 w-full">확인</button>
+    </div>
+  </div>
+
+  <script>
+    let currentArrangement=[];
+    let revealedSeats=new Set();
+    let emptySeats=new Set();
+    let isSelectingEmptySeats=false;
+    let isArranged=false; // ✅ 좌석 배정 완료 여부
+
+    // === 🔊 WebAudio 효과음 (외부 URL 없이 내장 생성) ===
+    let _audioCtx; let _test_startCountdownCalls=0;
+    function getCtx(){ return _audioCtx || (_audioCtx = new (window.AudioContext||window.webkitAudioContext)()); }
+    function playBeep(freq=880, dur=0.12, gain=0.05){
+      const ctx=getCtx(); const o=ctx.createOscillator(); const g=ctx.createGain();
+      o.type='square'; o.frequency.value=freq; g.gain.value=gain; o.connect(g).connect(ctx.destination);
+      o.start(); o.stop(ctx.currentTime+dur);
+    }
+    function playTick(){ playBeep(900,0.07,0.04); }
+    function playFanfare(){ const notes=[740,880,988,1175]; notes.forEach((f,i)=>setTimeout(()=>playBeep(f,0.12,0.06), i*110)); }
+    function playFirework(){ const ctx=getCtx(); const o=ctx.createOscillator(); const g=ctx.createGain();
+      o.type='sawtooth'; o.frequency.setValueAtTime(2000,ctx.currentTime); o.frequency.exponentialRampToValueAtTime(200,ctx.currentTime+0.35);
+      g.gain.setValueAtTime(0.0001,ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.06,ctx.currentTime+0.05); g.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+0.35);
+      o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime+0.36);
+      setTimeout(()=>playBeep(220,0.08,0.12),360);
+    }
+
+    // 라디오 버튼 변경 감지 (부분 공개 입력 보이기)
+    document.querySelectorAll('input[name="revealOption"]').forEach(r=>{
+      r.addEventListener('change',()=>{
+        const isPartial = document.querySelector('input[name="revealOption"]:checked').value==='partial';
+        document.getElementById('partialRevealInput').classList.toggle('hidden', !isPartial);
+      });
+    });
+
+    // 좌석 배치도 생성
+    function generateSeatingChart(){
+      const rows=+document.getElementById('rows').value;
+      const columns=+document.getElementById('columns').value;
+      const isPaired=document.getElementById('isPaired').checked;
+      const wrap=document.getElementById('seatingChart');
+      wrap.innerHTML=''; let idx=0;
+
+      if(isPaired){
+        wrap.style.gridTemplateColumns=`repeat(${columns}, 1fr)`; wrap.style.gap='1rem';
+        for(let r=0;r<rows;r++){
+          for(let c=0;c<columns;c++){
+            const g=document.createElement('div'); g.className='flex gap-1';
+            const mk=(side)=>{const d=document.createElement('div'); d.className=`seat w-16 h-16 ${side==='L'?'rounded-l-lg':'rounded-r-lg'} flex items-center justify-center font-bold text-pink-800 cursor-pointer`; d.textContent='?'; d.id=`seat-${idx}`; d.dataset.row=r; d.dataset.column=c; d.addEventListener('click',()=>handleSeatClick(d)); idx++; return d;};
+            g.appendChild(mk('L')); g.appendChild(mk('R')); wrap.appendChild(g);
+          }
+        }
+      }else{
+        wrap.style.gridTemplateColumns=`repeat(${columns}, 1fr)`; wrap.style.gap='.75rem';
+        for(let r=0;r<rows;r++){
+          for(let c=0;c<columns;c++){
+            const d=document.createElement('div'); d.className='seat w-16 h-16 rounded-lg flex items-center justify-center font-bold text-pink-800 cursor-pointer'; d.textContent='?'; d.id=`seat-${idx}`; d.dataset.row=r; d.dataset.column=c; d.addEventListener('click',()=>handleSeatClick(d)); wrap.appendChild(d); idx++;
+          }
+        }
+      }
+      applyEmptySeatsToDOM();
+      return idx;
+    }
+
+    // 좌석 클릭: 빈 자리 선택 모드일 때만 X 토글
+    function handleSeatClick(el){
+      if(!isSelectingEmptySeats) return;
+      const id=+el.id.split('-')[1];
+      if(emptySeats.has(id)) emptySeats.delete(id); else emptySeats.add(id);
+      applyEmptySeatsToDOM();
+    }
+
+    // emptySeats 상태를 DOM에 반영
+    function applyEmptySeatsToDOM(){
+      const rows=+document.getElementById('rows').value;
+      const columns=+document.getElementById('columns').value;
+      const isPaired=document.getElementById('isPaired').checked;
+      const total=rows*(isPaired?columns*2:columns);
+      for(let i=0;i<total;i++){
+        const seat=document.getElementById(`seat-${i}`); if(!seat) continue;
+        if(emptySeats.has(i)){ seat.textContent='X'; seat.style.background='linear-gradient(135deg,#fee2e2,#fecaca)'; seat.style.color='#dc2626'; }
+        else { seat.textContent='?'; seat.style.background=''; seat.style.color=''; seat.style.border=''; }
+      }
+    }
+
+    // 학생 번호 생성
+    function generateStudentNumbers(){
+      const total=+document.getElementById('totalStudents').value;
+      const raw=document.getElementById('absentNumbers').value.trim();
+      const abs= raw? raw.split(',').map(v=>parseInt(v.trim(),10)).filter(v=>!isNaN(v)) : [];
+      const arr=[]; for(let i=1;i<=total;i++){ if(!abs.includes(i)) arr.push(i); }
+      return arr;
+    }
+
+    // 모달
+    const modal=document.getElementById('mismatchModal');
+    const modalMsg=document.getElementById('modalMsg');
+    const openModal=()=>{ modal.classList.remove('hidden'); modal.classList.add('flex'); };
+    const closeModal=()=>{ modal.classList.add('hidden'); modal.classList.remove('flex'); };
+    function updateModalMessage(needed){
+      const students=generateStudentNumbers();
+      const rows=+document.getElementById('rows').value;
+      const columns=+document.getElementById('columns').value;
+      const isPaired=document.getElementById('isPaired').checked;
+      const totalSeats=rows*(isPaired?columns*2:columns);
+      const now=emptySeats.size;
+      const remain=Math.max(needed-now,0);
+      modalMsg.innerHTML = `현재 <b>${students.length}</b>명 / 좌석 <b>${totalSeats}</b>석입니다.<br>`+
+        `빈 좌석(<b>X</b>)을 총 <b>${needed}</b>개 표시해야 합니다.<br>`+
+        `지금까지 <b>${now}</b>개 선택했고, <b>${remain}</b>개 더 선택해 주세요.`;
+    }
+    document.getElementById('modalOk').addEventListener('click',()=>{ closeModal(); });
+
+    // 좌석 배치 실행
+    function arrangeSeats(){
+      const students=generateStudentNumbers();
+      const rows=+document.getElementById('rows').value;
+      const columns=+document.getElementById('columns').value;
+      const isPaired=document.getElementById('isPaired').checked;
+      const totalSeats=rows*(isPaired?columns*2:columns);
+
+      const neededEmptyCount = totalSeats - students.length;
+
+      if(neededEmptyCount < 0){
+        alert(`학생 수(${students.length})가 좌석 수(${totalSeats})보다 많습니다. 좌석 설정을 조정해 주세요.`);
+        return false;
+      }
+      if(emptySeats.size !== neededEmptyCount){
+        isSelectingEmptySeats = true;
+        updateModalMessage(neededEmptyCount);
+        openModal();
+        return 'selectEmpty';
+      }
+
+      currentArrangement = new Array(totalSeats).fill(null);
+      revealedSeats.clear();
+      isSelectingEmptySeats = false;
+
+      const availableIdx=[]; for(let i=0;i<totalSeats;i++){ if(!emptySeats.has(i)) availableIdx.push(i); }
+      const shuffled=[...students].sort(()=>Math.random()-0.5);
+      for(let i=0;i<shuffled.length;i++) currentArrangement[availableIdx[i]] = shuffled[i];
+
+      for(let i=0;i<totalSeats;i++){
+        const seat=document.getElementById(`seat-${i}`); if(!seat) continue;
+        if(emptySeats.has(i)){ seat.textContent='X'; seat.style.background='linear-gradient(135deg,#fee2e2,#fecaca)'; seat.style.color='#dc2626'; }
+        else { seat.textContent='?'; seat.classList.remove('reveal-animation'); seat.style.background=''; seat.style.color=''; seat.style.border=''; }
+      }
+      return true;
+    }
+
+    // 카운트다운 (틱 + 팬파레)
+    function startCountdown(){
+      _test_startCountdownCalls++;
+      return new Promise(res=>{
+        const wrap=document.getElementById('countdown'); const num=wrap.querySelector('.countdown');
+        wrap.classList.remove('hidden'); let c=5; num.textContent=c; playTick();
+        const it=setInterval(()=>{ c--; if(c>0){ num.textContent=c; num.style.animation='none'; setTimeout(()=>{num.style.animation='pulse 1s ease-in-out';},10); playTick(); } else { num.textContent='🎉'; clearInterval(it); playFanfare(); setTimeout(()=>{wrap.classList.add('hidden'); res();},800);} },1000);
+      });
+    }
+
+    // 공개 라우터
+    function revealSeats(){
+      const option=document.querySelector('input[name="revealOption"]:checked').value;
+      if(option==='partial') return revealSeatsPartial();
+      return revealSeatsAll();
+    }
+
+    // 전체 공개
+    function revealSeatsAll(){
+      const total=currentArrangement.length;
+      for(let i=0;i<total;i++){
+        setTimeout(()=>{
+          const seat=document.getElementById(`seat-${i}`); if(!seat||emptySeats.has(i)) return;
+          const v=currentArrangement[i];
+          if(v!==null){ seat.textContent=v; seat.classList.add('reveal-animation'); revealedSeats.add(i); }
+          else { seat.textContent=''; seat.style.background='transparent'; seat.style.border='2px dashed #f9a8d4'; }
+        }, i*100);
+      }
+      setTimeout(()=>{ document.getElementById('resetBtn').classList.remove('hidden'); }, total*100+500);
+    }
+
+    // 부분 공개 — 카운트다운 없이 불꽃놀이 효과음
+    function revealSeatsPartial(){
+      playFirework();
+      const total=currentArrangement.length;
+      const n=Math.max(1, +document.getElementById('revealCount').value||1);
+      const pool=[]; for(let i=0;i<total;i++) if(currentArrangement[i]!==null && !revealedSeats.has(i) && !emptySeats.has(i)) pool.push(i);
+      const picks=pool.sort(()=>Math.random()-0.5).slice(0,Math.min(n,pool.length));
+      picks.forEach((idx,i)=>{ setTimeout(()=>{ const seat=document.getElementById(`seat-${idx}`); if(seat){ seat.textContent=currentArrangement[idx]; seat.classList.add('reveal-animation'); revealedSeats.add(idx);} }, i*140); });
+      for(let i=0;i<total;i++) if(currentArrangement[i]===null && !emptySeats.has(i)){ const seat=document.getElementById(`seat-${i}`); if(seat){ seat.textContent=''; seat.style.background='transparent'; seat.style.border='2px dashed #f9a8d4'; } }
+      const totalStudents=currentArrangement.filter(s=>s!==null).length;
+      if(revealedSeats.size>=totalStudents){ setTimeout(()=>{ document.getElementById('resetBtn').classList.remove('hidden'); }, picks.length*150+400); }
+    }
+
+    // 버튼
+    const arrangeBtn=document.getElementById('arrangeBtn');
+    arrangeBtn.addEventListener('click', async ()=>{
+      arrangeBtn.disabled=true; document.getElementById('resetBtn').classList.add('hidden');
+      const option=document.querySelector('input[name="revealOption"]:checked').value;
+
+      // 이미 배정 완료 → 공개만
+      if(isArranged){
+        if(option==='partial'){ revealSeatsPartial(); }
+        else { await startCountdown(); revealSeatsAll(); }
+        arrangeBtn.disabled=false; return;
+      }
+
+      let result;
+      if(isSelectingEmptySeats){ result = arrangeSeats(); }
+      else { generateSeatingChart(); applyEmptySeatsToDOM(); result = arrangeSeats(); }
+
+      if(result==='selectEmpty'){ arrangeBtn.disabled=false; return; }
+
+      if(result===true){
+        isArranged=true;
+        if(option==='partial'){
+          arrangeBtn.textContent='▶️ 부분 공개';
+          arrangeBtn.disabled=false;
+          return;
+        } else {
+          await startCountdown();
+          revealSeatsAll();
+        }
+      }
+      arrangeBtn.disabled=false;
+    });
+
+    // 다시 돌리기
+    document.getElementById('resetBtn').addEventListener('click', function(){
+      revealedSeats.clear(); isSelectingEmptySeats=false; isArranged=false;
+      const rows=+document.getElementById('rows').value; const columns=+document.getElementById('columns').value; const isPaired=document.getElementById('isPaired').checked; const total=rows*(isPaired?columns*2:columns);
+      for(let i=0;i<total;i++){
+        const seat=document.getElementById(`seat-${i}`); if(!seat) continue;
+        if(emptySeats.has(i)){ seat.textContent='X'; seat.style.background='linear-gradient(135deg,#fee2e2,#fecaca)'; seat.style.color='#dc2626'; }
+        else { seat.textContent='?'; seat.className='seat w-16 h-16 rounded-lg flex items-center justify-center font-bold text-pink-800 cursor-pointer'; seat.style.background=''; seat.style.color=''; seat.style.border=''; }
+      }
+      arrangeBtn.textContent='🎲 좌석배치 시작!'; arrangeBtn.style.background=''; this.classList.add('hidden');
+    });
+
+    // 설정 변경 시 초기화
+    ['rows','columns','isPaired'].forEach(id=>{
+      document.getElementById(id).addEventListener('change',()=>{ revealedSeats.clear(); emptySeats.clear(); isSelectingEmptySeats=false; isArranged=false; arrangeBtn.textContent='🎲 좌석배치 시작!'; generateSeatingChart(); });
+    });
+
+    // 초기 렌더
+    generateSeatingChart();
+
+    // 🧪 DEV TESTS (주소 뒤에 #test)
+    function runDevTests(){
+      console.log('%c[TEST] 시작','color:#a855f7;font-weight:bold');
+      function setConfig({rows,columns,isPaired,total,absents}){
+        document.getElementById('rows').value=rows;
+        document.getElementById('columns').value=columns;
+        document.getElementById('isPaired').checked=!!isPaired;
+        document.getElementById('totalStudents').value=total;
+        document.getElementById('absentNumbers').value=absents||'';
+        emptySeats.clear(); revealedSeats.clear(); isArranged=false; generateSeatingChart();
+      }
+      setConfig({rows:5,columns:6,isPaired:false,total:30,absents:''});
+      console.assert(arrangeSeats()===true,'Case1 실패');
+      setConfig({rows:5,columns:6,isPaired:false,total:30,absents:'29,30'});
+      console.assert(arrangeSeats()==='selectEmpty','Case2-1 실패'); emptySeats.add(0); emptySeats.add(1); console.assert(arrangeSeats()===true,'Case2-2 실패');
+      setConfig({rows:5,columns:3,isPaired:true,total:30,absents:'1,2,3,4,5'});
+      console.assert(arrangeSeats()==='selectEmpty','Case3-1 실패'); emptySeats=new Set([0,2,4,6,8]); console.assert(arrangeSeats()===true,'Case3-2 실패');
+      setConfig({rows:5,columns:6,isPaired:false,total:31,absents:''});
+      console.assert(arrangeSeats()===false,'Case4 실패');
+      setConfig({rows:5,columns:6,isPaired:false,total:30,absents:'1,2,3'});
+      console.assert(arrangeSeats()==='selectEmpty','Case5-1 실패'); emptySeats=new Set([0,1]); console.assert(arrangeSeats()==='selectEmpty','Case5-2 실패'); emptySeats.add(2); console.assert(arrangeSeats()===true,'Case5-3 실패');
+      setConfig({rows:5,columns:6,isPaired:false,total:30,absents:''});
+      console.assert(arrangeSeats()===true,'Case6-1 실패'); isArranged=true; document.querySelector('input[name="revealOption"][value="partial"]').checked=true; document.getElementById('revealCount').value=3;
+      const beforeCalls=_test_startCountdownCalls; const before=revealedSeats.size; revealSeatsPartial();
+      console.assert(revealedSeats.size===before+3,'Case6-2 실패'); console.assert(_test_startCountdownCalls===beforeCalls,'Case6-3 실패');
+      console.log('%c[TEST] 완료','color:#22c55e;font-weight:bold');
+    }
+    if(location.hash.includes('test')){ runDevTests(); }
+  </script>
+</body>
+</html>
